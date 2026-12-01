@@ -1,4 +1,4 @@
-package com.store.pos
+﻿package com.store.pos
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -88,13 +90,40 @@ fun SalesScreen() {
         modifier = Modifier
             .fillMaxSize()
             .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text("Sales", style = MaterialTheme.typography.headlineSmall)
-        Text(
-            "Sales: " + activeSales.size.toString() + "   Total: " + formatMoney(totalCents),
-            style = MaterialTheme.typography.labelLarge
-        )
+
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.primaryContainer
+            )
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Completed sales", style = MaterialTheme.typography.labelLarge)
+                    Text(
+                        activeSales.size.toString(),
+                        style = MaterialTheme.typography.headlineMedium
+                    )
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    Text("Revenue", style = MaterialTheme.typography.labelLarge)
+                    Text(
+                        formatMoney(totalCents),
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+        }
 
         if (sales.isEmpty()) {
             Text("No sales yet")
@@ -105,27 +134,84 @@ fun SalesScreen() {
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             items(sorted, key = { it.id }) { s ->
-                Row(
+                Card(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    colors = CardDefaults.cardColors(
+                        containerColor = if (s.isVoided)
+                            MaterialTheme.colorScheme.surfaceVariant
+                        else
+                            MaterialTheme.colorScheme.surface
+                    ),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(s.productName)
-                        if (s.isVoided) {
-                            Text("VOIDED", color = MaterialTheme.colorScheme.error,
-                                style = MaterialTheme.typography.labelSmall)
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.Top
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    s.productName,
+                                    style = MaterialTheme.typography.titleMedium
+                                )
+                                Text(
+                                    "Quantity: " + s.quantity.toString() +
+                                        " x " + formatMoney(s.unitPriceCents),
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                            }
+
+                            Column(horizontalAlignment = Alignment.End) {
+                                Text(
+                                    formatMoney(s.unitPriceCents * s.quantity),
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = if (s.isVoided)
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    else
+                                        MaterialTheme.colorScheme.primary
+                                )
+                                if (s.isVoided) {
+                                    Text(
+                                        "VOIDED",
+                                        color = MaterialTheme.colorScheme.error,
+                                        style = MaterialTheme.typography.labelMedium
+                                    )
+                                }
+                            }
                         }
+
                         Text(
-                            fmt.format(Date(s.timeMillis)) + "  x" + s.quantity.toString() +
-                                (if (s.soldBy.isNotBlank()) "  sold by " + s.soldBy else ""),
-                            style = MaterialTheme.typography.labelSmall
+                            fmt.format(Date(s.timeMillis)),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                    }
-                    Text(formatMoney(s.unitPriceCents * s.quantity))
-                    if (!s.isVoided) {
-                        TextButton(onClick = { voiding = s }) {
-                            Text("Void")
+
+                        if (s.soldBy.isNotBlank()) {
+                            Text(
+                                "Sold by: " + s.soldBy,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+
+                        if (!s.isVoided) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.End
+                            ) {
+                                TextButton(onClick = { voiding = s }) {
+                                    Text(
+                                        "Void sale",
+                                        color = MaterialTheme.colorScheme.error
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -133,5 +219,3 @@ fun SalesScreen() {
         }
     }
 }
-
-

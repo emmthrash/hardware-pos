@@ -1,4 +1,4 @@
-package com.store.pos
+﻿package com.store.pos
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -6,7 +6,6 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
@@ -23,13 +22,31 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         LockState.init(applicationContext)
         takeSnapshot(filesDir)
+
+        val themeStore = ThemeStore(applicationContext)
+
         setContent {
-            MaterialTheme {
+            var darkMode by rememberSaveable {
+                mutableStateOf(themeStore.isDark())
+            }
+
+            var accentKey by rememberSaveable {
+                mutableStateOf(themeStore.getAccent())
+            }
+
+            PosTheme(
+                darkMode = darkMode,
+                accentKey = accentKey
+            ) {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     if (LockState.unlocked) {
                         var tab by rememberSaveable { mutableStateOf(0) }
+
                         Column(modifier = Modifier.fillMaxSize()) {
-                            ScrollableTabRow(selectedTabIndex = tab, edgePadding = 0.dp) {
+                            ScrollableTabRow(
+                                selectedTabIndex = tab,
+                                edgePadding = 0.dp
+                            ) {
                                 Tab(
                                     selected = tab == 0,
                                     onClick = { tab = 0 },
@@ -56,18 +73,37 @@ class MainActivity : ComponentActivity() {
                                     text = { Text("Settings") }
                                 )
                             }
+
                             Box(modifier = Modifier.weight(1f)) {
                                 when (tab) {
                                     0 -> ProductScreen()
                                     1 -> SalesScreen()
                                     2 -> ExpensesScreen()
                                     3 -> SummaryScreen()
-                                    else -> SettingsScreen(onLockNow = { LockState.unlocked = false })
+                                    else -> SettingsScreen(
+                                        onLockNow = {
+                                            LockState.unlocked = false
+                                        },
+                                        darkMode = darkMode,
+                                        accentKey = accentKey,
+                                        onDarkModeChange = { enabled ->
+                                            themeStore.setDark(enabled)
+                                            darkMode = enabled
+                                        },
+                                        onAccentChange = { key ->
+                                            themeStore.setAccent(key)
+                                            accentKey = key
+                                        }
+                                    )
                                 }
                             }
                         }
                     } else {
-                        LockScreen(onUnlock = { LockState.unlocked = true })
+                        LockScreen(
+                            onUnlock = {
+                                LockState.unlocked = true
+                            }
+                        )
                     }
                 }
             }

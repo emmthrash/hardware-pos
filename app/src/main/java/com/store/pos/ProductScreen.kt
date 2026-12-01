@@ -1,4 +1,4 @@
-package com.store.pos
+﻿package com.store.pos
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -12,6 +12,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -391,65 +393,122 @@ fun ProductScreen() {
         ) {
             items(visible, key = { it.id }) { p ->
                 val low = p.quantity <= LOW_STOCK_LIMIT
+
                 val stockText = when {
-                    p.quantity == 0 -> "Stock: 0 OUT"
-                    low -> "Stock: " + p.quantity.toString() + " LOW"
-                    else -> "Stock: " + p.quantity.toString()
+                    p.quantity == 0 -> "OUT OF STOCK"
+                    low -> "LOW STOCK"
+                    else -> "IN STOCK"
                 }
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+
+                val stockColor = when {
+                    p.archived -> MaterialTheme.colorScheme.secondary
+                    p.quantity == 0 -> MaterialTheme.colorScheme.error
+                    low -> MaterialTheme.colorScheme.error
+                    else -> MaterialTheme.colorScheme.primary
+                }
+
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surface
+                    ),
+                    elevation = CardDefaults.cardElevation(
+                        defaultElevation = 2.dp
+                    )
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Text(p.name, modifier = Modifier.weight(1f))
-                        Text(formatMoney(p.priceCents))
-                    }
-                    Text(costLine(p), style = MaterialTheme.typography.labelSmall)
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        if (!p.archived) {
-                            TextButton(onClick = { adjust(p, -1) }) {
-                                Text("-")
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                Text(
+                                    p.name,
+                                    style = MaterialTheme.typography.titleMedium
+                                )
+                                Text(
+                                    stockText,
+                                    color = stockColor,
+                                    style = MaterialTheme.typography.labelMedium
+                                )
                             }
+
+                            Text(
+                                formatMoney(p.priceCents),
+                                style = MaterialTheme.typography.titleLarge,
+                                color = MaterialTheme.colorScheme.primary
+                            )
                         }
+
                         Text(
-                            if (p.archived) "ARCHIVED - " + stockText else stockText,
-                            color = if (low && !p.archived) MaterialTheme.colorScheme.error else Color.Unspecified
+                            costLine(p),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        if (!p.archived) {
-                            TextButton(onClick = { adjust(p, 1) }) {
-                                Text("+")
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            if (!p.archived) {
+                                TextButton(onClick = { adjust(p, -1) }) {
+                                    Text("-")
+                                }
                             }
-                            Spacer(modifier = Modifier.weight(1f))
-                            TextButton(onClick = { startSell(p) }) {
-                                Text("Sell")
+
+                            Text(
+                                if (p.archived) {
+                                    "ARCHIVED - Stock: " + p.quantity.toString()
+                                } else {
+                                    "Quantity: " + p.quantity.toString()
+                                },
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+
+                            if (!p.archived) {
+                                TextButton(onClick = { adjust(p, 1) }) {
+                                    Text("+")
+                                }
+
+                                Spacer(modifier = Modifier.weight(1f))
+
+                                Button(onClick = { startSell(p) }) {
+                                    Text("Sell")
+                                }
                             }
                         }
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Spacer(modifier = Modifier.weight(1f))
-                        TextButton(onClick = { startEdit(p) }) {
-                            Text("Edit")
-                        }
-                        if (p.archived) {
-                            TextButton(onClick = { unarchive(p) }) {
-                                Text("Restore")
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.End,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            TextButton(onClick = { startEdit(p) }) {
+                                Text("Edit")
                             }
-                        } else {
-                            TextButton(onClick = { archive(p) }) {
-                                Text("Archive")
+
+                            if (p.archived) {
+                                TextButton(onClick = { unarchive(p) }) {
+                                    Text("Restore")
+                                }
+                            } else {
+                                TextButton(onClick = { archive(p) }) {
+                                    Text("Archive")
+                                }
                             }
                         }
                     }
                 }
-            }
-        }
+            }        }
     }
 }
+

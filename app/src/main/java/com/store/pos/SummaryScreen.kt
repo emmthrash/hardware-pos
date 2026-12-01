@@ -1,4 +1,4 @@
-package com.store.pos
+﻿package com.store.pos
 
 import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
@@ -7,8 +7,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -18,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -34,27 +38,77 @@ private fun formatSigned(cents: Long): String {
 }
 
 @Composable
-private fun SummaryLine(label: String, value: String) {
+private fun SummaryLine(label: String, value: String, valueColor: androidx.compose.ui.graphics.Color? = null) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(label)
-        Text(value)
+        Text(label, style = MaterialTheme.typography.bodyMedium)
+        Text(
+            value,
+            style = MaterialTheme.typography.bodyLarge,
+            color = valueColor ?: MaterialTheme.colorScheme.onSurface
+        )
     }
 }
 
 @Composable
-private fun SummaryBlock(title: String, salesCents: Long, expensesCents: Long, profitCents: Long) {
-    Column(
+private fun SummaryBlock(
+    title: String,
+    salesCents: Long,
+    expensesCents: Long,
+    profitCents: Long
+) {
+    val net = profitCents - expensesCents
+
+    Card(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(4.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
     ) {
-        Text(title, style = MaterialTheme.typography.titleMedium)
-        SummaryLine("Sales", formatMoney(salesCents))
-        SummaryLine("Gross profit", formatSigned(profitCents))
-        SummaryLine("Expenses", formatMoney(expensesCents))
-        SummaryLine("Net", formatSigned(profitCents - expensesCents))
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(title, style = MaterialTheme.typography.titleLarge)
+
+            SummaryLine("Sales revenue", formatMoney(salesCents))
+
+            SummaryLine(
+                "Gross profit",
+                formatSigned(profitCents),
+                MaterialTheme.colorScheme.primary
+            )
+
+            SummaryLine("Expenses", formatMoney(expensesCents))
+
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(
+                    containerColor = if (net >= 0L)
+                        MaterialTheme.colorScheme.primaryContainer
+                    else
+                        MaterialTheme.colorScheme.errorContainer
+                )
+            ) {
+                Column(
+                    modifier = Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text("NET PROFIT / LOSS", style = MaterialTheme.typography.labelLarge)
+                    Text(
+                        formatSigned(net),
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = if (net >= 0L)
+                            MaterialTheme.colorScheme.primary
+                        else
+                            MaterialTheme.colorScheme.error
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -145,34 +199,85 @@ fun SummaryScreen() {
         modifier = Modifier
             .fillMaxSize()
             .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(24.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text("Summary", style = MaterialTheme.typography.headlineSmall)
-        SummaryBlock("Today", todaySales, todayExpenses, profitOf(activeSales.filter { it.timeMillis >= startOfToday }))
-        SummaryBlock("All time", allSales, allExpenses, profitOf(activeSales))
-        val noCost = activeSales.count { it.unitCostCents <= 0L }
-        if (noCost > 0) {
-            Text(noCost.toString() + " sale(s) have no buying price and are not counted in Gross profit")
-        }
-        if (message.isNotEmpty()) {
-            Text(message)
-        }
-        Button(onClick = { shareBackup() }, modifier = Modifier.fillMaxWidth()) {
-            Text("Share backup")
-        }
-        Button(
-            onClick = {
-                restoreError = ""
-                message = ""
-                showRestore = true
-            },
-            modifier = Modifier.fillMaxWidth()
+
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text("Restore backup")
+            item {
+                SummaryBlock(
+                    "Today",
+                    todaySales,
+                    todayExpenses,
+                    profitOf(activeSales.filter { it.timeMillis >= startOfToday })
+                )
+            }
+
+            item {
+                SummaryBlock(
+                    "All-time performance",
+                    allSales,
+                    allExpenses,
+                    profitOf(activeSales)
+                )
+            }
+
+            item {
+                val noCost = activeSales.count { it.unitCostCents <= 0L }
+                if (noCost > 0) {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.errorContainer
+                        )
+                    ) {
+                        Text(
+                            noCost.toString() +
+                                " sale(s) have no buying price. These sales are excluded from gross profit calculations.",
+                            modifier = Modifier.padding(12.dp),
+                            color = MaterialTheme.colorScheme.onErrorContainer
+                        )
+                    }
+                }
+            }
+
+            item {
+                if (message.isNotEmpty()) {
+                    Text(
+                        message,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+
+            item {
+                Text("Backup and restore", style = MaterialTheme.typography.titleMedium)
+            }
+
+            item {
+                Button(
+                    onClick = { shareBackup() },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Share backup")
+                }
+            }
+
+            item {
+                Button(
+                    onClick = {
+                        restoreError = ""
+                        message = ""
+                        showRestore = true
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Restore backup")
+                }
+            }
         }
     }
 }
-
-
-
-
