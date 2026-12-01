@@ -1,0 +1,28 @@
+# Android / Gradle
+.gradle/
+**/build/
+local.properties
+.gradletasknamecache
+
+# Kotlin
+.kotlin/
+
+# Android Studio / IntelliJ
+.idea/
+*.iml
+
+# Native build output
+.externalNativeBuild/
+.cxx/
+
+# Generated files
+captures/
+output-metadata.json
+
+# Local backups
+*.bak
+*.sale-validation.bak
+
+# Operating system files
+.DS_Store
+Thumbs.db
